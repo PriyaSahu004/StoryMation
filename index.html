@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>StoryMation: Story-To-Stickman-Animator</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">
+    <div class="nav-mark">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <circle cx="9" cy="4.5" r="2.8" fill="white"/>
+        <line x1="9" y1="7.3" x2="9" y2="13" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="9" y1="10" x2="5" y2="7.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="9" y1="10" x2="13" y2="7.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="9" y1="13" x2="6.5" y2="17" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+        <line x1="9" y1="13" x2="11.5" y2="17" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <!-- StickStory -->
+  </div>
+  <div class="nav-right">
+    <span id="statusLabel" style="font-size:.75rem;color:var(--ink-50)">No story loaded</span>
+    <button class="pill-btn" onclick="clearAll()">Clear</button>
+    <button id="exportNavBtn" class="pill-btn accent" onclick="startExport()" disabled>⬇ Export MP4</button>
+  </div>
+</nav>
+
+<!-- BODY -->
+<div class="app-body">
+
+  <!-- LEFT: Story Input -->
+  <div class="left-panel panel">
+    <div class="panel-hd">
+      <h3>Your Story</h3>
+      <p>Paste any story or script — AI-free parsing</p>
+    </div>
+    <div class="panel-body">
+
+      <div>
+        <div class="label">Quick Samples</div>
+        <div class="sample-chips">
+          <div class="sample-chip" onclick="loadSample('forest')">🌲 Forest Tale</div>
+          <div class="sample-chip" onclick="loadSample('chase')">🏃 Chase Scene</div>
+          <div class="sample-chip" onclick="loadSample('dialogue')">💬 Dialogue</div>
+          <div class="sample-chip" onclick="loadSample('battle')">⚔ Battle</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Story / Script</div>
+        <textarea id="storyInput" class="story-textarea" placeholder="Paste your story here...
+
+Example: Alice nervously walked through the dark forest. Suddenly she heard a loud noise behind her. She stopped and looked around in fear. A wolf appeared from behind a tree. Alice screamed and ran away as fast as she could. The wolf chased her through the woods. Finally she reached a bright clearing and the wolf disappeared."></textarea>
+      </div>
+
+      <div style="font-size:.72rem;color:var(--ink-50);display:flex;justify-content:space-between">
+        <span id="wordCount">0 words</span>
+        <span id="estimatedScenes">— scenes</span>
+      </div>
+
+      <button id="genBtn" class="gen-btn" onclick="generateAnimation()">
+        <div class="spinner"></div>
+        <span class="btn-text">⚡Generate Animation</span>
+      </button>
+
+      <div id="parseResults" style="display:none">
+        <div class="label" style="margin-top:4px">Parse Results</div>
+        <div class="parse-stats" id="parseStats"></div>
+      </div>
+
+      <div id="charList" style="display:none">
+        <div class="label">Detected Characters</div>
+        <div id="charChips" class="sample-chips"></div>
+      </div>
+
+      <div id="settingsBox">
+        <div class="label">Animation Speed</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" id="speedSlider" min="0.5" max="3" step="0.25" value="1" style="flex:1;accent-color:var(--red)"/>
+          <span id="speedLabel" style="font-size:.75rem;color:var(--ink-50);min-width:30px">1×</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Scene Duration (sec)</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="range" id="durationSlider" min="2" max="8" step="1" value="4" style="flex:1;accent-color:var(--red)"/>
+          <span id="durationLabel" style="font-size:.75rem;color:var(--ink-50);min-width:30px">4s</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CENTER: Canvas -->
+  <div class="center-panel">
+    <div class="canvas-header">
+      <div class="canvas-header-left">
+        <div class="scene-badge" id="sceneBadge">No Scene</div>
+        <div class="cam-badge" id="camBadge">—</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="ctrl-btn" id="aspectBtn" onclick="toggleAspect()">📱 Shorts 9:16</button>
+        <div id="recLabel" class="rec-label" style="display:none"><div class="rec-dot"></div> REC</div>
+      </div>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="canvas-empty" id="canvasEmpty">
+        <div class="canvas-empty-icon">🎬</div>
+        <h3>Animation Canvas</h3>
+        <p>Paste a story and click Generate Animation to bring your stickmen to life</p>
+      </div>
+      <canvas id="mainCanvas" width="560" height="315" style="display:none"></canvas>
+    </div>
+
+    <div class="canvas-footer">
+      <button class="ctrl-btn" id="prevBtn" onclick="prevScene()" disabled>⏮</button>
+      <button class="ctrl-btn active" id="playBtn" onclick="togglePlay()" disabled>▶ Play</button>
+      <button class="ctrl-btn" id="nextBtn" onclick="nextScene()" disabled>⏭</button>
+      <div class="progress-wrap" id="progressWrap" onclick="seekProgress(event)">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <span style="font-size:.72rem;color:rgba(255,255,255,.4);min-width:55px;text-align:right" id="timeLabel">0:00</span>
+    </div>
+
+    <div class="timeline-wrap" id="timelineWrap">
+      <div class="timeline-track" id="timelineTrack">
+        <div style="color:rgba(255,255,255,.25);font-size:.72rem;align-self:center;padding:0 8px">Parse a story to see timeline</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Scenes + Export -->
+  <div class="right-panel panel">
+    <div class="panel-hd">
+      <h3>Scene List</h3>
+      <p id="sceneCountLabel">No scenes yet</p>
+    </div>
+    <div class="panel-body" style="flex:1;overflow-y:auto">
+      <div id="sceneListEl">
+        <div class="empty-state">
+          <div class="empty-icon">🎭</div>
+          <div class="empty-title">No scenes yet</div>
+          <div class="empty-sub">Generate an animation to see the parsed scenes appear here</div>
+        </div>
+      </div>
+    </div>
+    <div class="export-section">
+      <div class="label" style="margin-bottom:6px">Export Format</div>
+      <div class="mode-toggle" style="margin-bottom:10px">
+        <button class="mode-btn active" id="fmt16" onclick="setFmt('16:9')">16:9 YouTube</button>
+        <button class="mode-btn" id="fmt9" onclick="setFmt('9:16')">9:16 Shorts</button>
+      </div>
+      <button id="exportBtn" class="export-btn" onclick="startExport()" disabled>
+        ⬇ Export Video
+      </button>
+      <div id="exportProgress" style="display:none;margin-top:8px">
+        <div style="height:4px;background:var(--ink-15);border-radius:var(--r-pill)">
+          <div id="exportBar" style="height:100%;background:var(--red);border-radius:var(--r-pill);width:0%;transition:width .3s"></div>
+        </div>
+        <div style="font-size:.7rem;color:var(--ink-50);margin-top:4px;text-align:center" id="exportMsg">Rendering...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="js/script.js"></script>
+</body>
+</html>
